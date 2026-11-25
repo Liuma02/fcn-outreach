@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-navy-50: #eef2f9;
+  --color-navy-100: #d5deef;
+  --color-navy-200: #a9bbdc;
+  --color-navy-300: #7591c2;
+  --color-navy-400: #4a6aa4;
+  --color-navy-500: #2f4d85;
+  --color-navy-600: #213a69;
+  --color-navy-700: #182c52;
+  --color-navy-800: #111f3b;
+  --color-navy-900: #0b1529;
+  --color-navy-950: #070d1a;
+  --color-gold-300: #dcc79a;
+  --color-gold-400: #cbb07a;
+  --color-gold-500: #b8964e;
+  --color-gold-600: #9a7a3a;
+  --color-soft: #f7f6f2;
+  /* runtime-configurable accent (user pref > global default) */
+  --color-accent: var(--accent, #b8964e);
+  --color-accent-fg: var(--accent-fg, #ffffff);
+}
+
+:root {
+  color-scheme: light;
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 8px 32px rgba(11, 21, 41, 0.08), 0 1px 2px rgba(11, 21, 41, 0.06);
+}
+.dark {
+  color-scheme: dark;
+  --glass-bg: rgba(17, 31, 59, 0.55);
+  --glass-strong: rgba(17, 31, 59, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+@utility glass-strong {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  @apply bg-soft text-navy-900 antialiased dark:bg-navy-950 dark:text-navy-50;
+  font-family: var(--font-sans);
+}
+.app-bg {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(184, 150, 78, 0.14), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(47, 77, 133, 0.16), transparent 60%);
+}
+.dark .app-bg {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(184, 150, 78, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(74, 106, 164, 0.22), transparent 60%);
+}
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Print: reports render as clean paper */
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .glass, .glass-strong { background: #fff !important; box-shadow: none !important; backdrop-filter: none !important; border-color: #ddd !important; }
+}
