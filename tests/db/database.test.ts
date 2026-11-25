@@ -80,7 +80,7 @@ describe('anonymous / public access', () => {
     }
     // only public settings are visible
     const keys = (await rows<{ key: string }>(`select key from public.system_settings order by key`)).map((r) => r.key)
-    expect(keys).toEqual(['appearance', 'general', 'portal.config'])
+    expect(keys).toEqual(['appearance', 'general', 'login.wallpapers', 'portal.config'])
   })
 
   it('submits public donations through the portal function only', async () => {
@@ -380,6 +380,32 @@ describe('wallpaper', () => {
     await db.query(`select public.wallpaper_restore_default()`)
     const h = await rows<any>(`select action from public.wallpaper_history order by created_at`)
     expect(h.map((x) => x.action)).toEqual(['uploaded', 'uploaded', 'published', 'unpublished', 'published', 'unpublished', 'restored_default'])
+  })
+})
+
+describe('login wallpapers', () => {
+  it('only the super admin manages them; visitors see active ones only', async () => {
+    await as('committee')
+    await fails(`insert into public.login_wallpapers(storage_path, file_name) values ('x.webp', 'x.jpg')`)
+    await fails(`insert into storage.objects(bucket_id, name) values ('login-wallpapers', 'x/desktop.webp')`)
+    await as('admin')
+    await db.query(`insert into storage.objects(bucket_id, name) values ('login-wallpapers', 'a/desktop.webp')`)
+    const a = await one(`insert into public.login_wallpapers(storage_path, file_name, sort_order) values ('a/desktop.webp', 'a.jpg', 0) returning id`)
+    const b = await one(`insert into public.login_wallpapers(storage_path, file_name, sort_order) values ('b/desktop.webp', 'b.jpg', 1) returning id`)
+    const c = await one(`insert into public.login_wallpapers(storage_path, file_name, sort_order) values ('c/desktop.webp', 'c.jpg', 2) returning id`)
+    await db.query(`update public.login_wallpapers set is_active = false where id = $1`, [b.id])
+    await db.query(`update public.login_wallpapers set deleted_at = now() where id = $1`, [c.id])
+    await anon()
+    expect((await rows(`select id from public.login_wallpapers`)).map((r: any) => r.id)).toEqual([a.id])
+    expect((await rows(`update public.login_wallpapers set is_active = true where id = '${b.id}' returning id`)).length).toBe(0)
+    expect((await rows(`select * from storage.objects where bucket_id = 'login-wallpapers'`)).length).toBe(0)
+    expect((await one(`select value->>'interval_seconds' s from public.system_settings where key = 'login.wallpapers'`)).s).toBe('8')
+    await as('chair')
+    expect((await rows(`update public.system_settings set value = '{"interval_seconds": 3}' where key = 'login.wallpapers' returning key`)).length).toBe(0)
+    await as('admin')
+    expect((await rows(`select id from public.login_wallpapers`)).length).toBe(3)
+    const h = (await rows<any>(`select action from public.wallpaper_history where action like 'login_%' order by created_at`)).map((x) => x.action)
+    expect(h).toEqual(['login_uploaded', 'login_uploaded', 'login_uploaded', 'login_disabled', 'login_removed'])
   })
 })
 

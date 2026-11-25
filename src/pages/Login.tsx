@@ -2,7 +2,8 @@ import { HandHeart, Lock, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Button, Card, ErrorBox, Field, Input, Notice } from '../components/ui'
+import { LoginBackdrop, useLoginRotation, useLoginWallpapers } from '../components/LoginBackdrop'
+import { Button, Card, cx, ErrorBox, Field, Input, Notice } from '../components/ui'
 import { useSettings } from '../hooks/useSettings'
 import { supabase } from '../lib/supabase'
 
@@ -18,6 +19,9 @@ export default function Login() {
   const [mode, setMode] = useState<'login' | 'forgot'>('login')
   const [sent, setSent] = useState(false)
   const signoutReason = sessionStorage.getItem('fcn.signout_reason')
+  const slides = useLoginWallpapers()
+  const rotation = useLoginRotation()
+  const showWallpaper = rotation.enabled && slides.length > 0
 
   if (session) return <Navigate to={loc.state?.from ?? '/dashboard'} replace />
 
@@ -43,9 +47,10 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen app-bg grid place-items-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6">
+    <div className="min-h-screen app-bg grid place-items-center px-4 py-10 relative isolate">
+      {showWallpaper && <LoginBackdrop slides={slides} intervalSeconds={rotation.intervalSeconds} />}
+      <div className="w-full max-w-md relative z-10">
+        <div className={cx('text-center mb-6', showWallpaper && 'glass rounded-3xl px-5 py-5')}>
           {logoUrl
             ? <img src={logoUrl} alt="" className="size-16 rounded-full mx-auto object-cover shadow" />
             : <div className="size-16 rounded-full mx-auto bg-navy-800 text-gold-400 grid place-items-center font-bold">FCN</div>}

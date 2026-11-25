@@ -7,28 +7,13 @@ import { useAsync } from '../../hooks/useAsync'
 import { bytes, fmtDateTime, titleCase } from '../../lib/format'
 import { must, supabase } from '../../lib/supabase'
 import { profileNames } from '../../services/lookups'
-import { imageSize, signedUrl, uploadFile } from '../../storage/files'
+import { imageSize, imageVariant as variant, signedUrl, uploadFile } from '../../storage/files'
 import type { Wallpaper } from '../../types/db'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_MB = 12
 
-/** Re-encode to a given width (keeps aspect), high quality. */
-async function variant(file: File, maxW: number, quality: number): Promise<{ file: File; width: number; height: number }> {
-  const bmp = await createImageBitmap(file)
-  const scale = Math.min(1, maxW / bmp.width)
-  const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale)
-  const c = document.createElement('canvas')
-  c.width = w; c.height = h
-  const ctx = c.getContext('2d')!
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(bmp, 0, 0, w, h)
-  bmp.close()
-  const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not process image'))), 'image/webp', quality))
-  return { file: new File([blob], file.name.replace(/\.[^.]+$/, '') + `-${maxW}.webp`, { type: 'image/webp' }), width: w, height: h }
-}
-
-function Slider({ label, value, min, max, onChange, suffix = '' }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; suffix?: string }) {
+export function Slider({ label, value, min, max, onChange, suffix = '' }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; suffix?: string }) {
   return (
     <label className="block">
       <span className="flex justify-between text-xs text-navy-500 mb-1"><span>{label}</span><span className="tabular-nums">{value}{suffix}</span></span>

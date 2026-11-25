@@ -241,5 +241,24 @@ export interface Wallpaper {
   deleted_at: string | null
 }
 
+export interface LoginWallpaper {
+  id: string
+  storage_path: string
+  mobile_path: string | null
+  file_name: string
+  width: number | null
+  height: number | null
+  size_bytes: number | null
+  sort_order: number
+  is_active: boolean
+  position_x: number
+  position_y: number
+  brightness: number
+  overlay_light: number
+  overlay_dark: number
+  created_at: string
+  deleted_at: string | null
+}
+
 export interface GeneralSettings { church_name: string; repository_name: string; short_name: string; currency: string; currency_symbol: string; timezone: string; contact_email: string; contact_phone: string; address: string; logo_path: string | null }
 export interface AppearanceSettings { default_theme: 'light' | 'dark' | 'system'; accent_color: string; nav_style: string; glass_intensity: string }

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 
 export type Bucket =
   | 'donation-media' | 'public-submissions' | 'financial-receipts' | 'documents'
-  | 'meeting-files' | 'outreach-media' | 'wallpapers' | 'reports' | 'branding'
+  | 'meeting-files' | 'outreach-media' | 'wallpapers' | 'reports' | 'branding' | 'login-wallpapers'
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const DOC_TYPES = [
@@ -64,6 +64,26 @@ export async function imageSize(file: File): Promise<{ width: number; height: nu
   const r = { width: bmp.width, height: bmp.height }
   bmp.close()
   return r
+}
+
+/** Re-encode an image to WebP at up to maxW pixels wide (keeps aspect ratio). */
+export async function imageVariant(file: File, maxW: number, quality: number): Promise<{ file: File; width: number; height: number }> {
+  const bmp = await createImageBitmap(file)
+  const scale = Math.min(1, maxW / bmp.width)
+  const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale)
+  const c = document.createElement('canvas')
+  c.width = w; c.height = h
+  const ctx = c.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bmp, 0, 0, w, h)
+  bmp.close()
+  const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not process image'))), 'image/webp', quality))
+  return { file: new File([blob], file.name.replace(/\.[^.]+$/, '') + `-${maxW}.webp`, { type: 'image/webp' }), width: w, height: h }
+}
+
+/** URL for an object in a public bucket (branding, login-wallpapers). */
+export function publicUrl(bucket: Bucket, path: string): string {
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
 export async function uploadFile(bucket: Bucket, path: string, file: File): Promise<string> {

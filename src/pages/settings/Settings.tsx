@@ -1,4 +1,4 @@
-import { Bell, Building2, FolderCog, ImageIcon, KeyRound, Palette, ShieldCheck, Users, Wallet } from 'lucide-react'
+import { Bell, Building2, FolderCog, ImageIcon, KeyRound, LogIn, Palette, ShieldCheck, Users, Wallet } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
@@ -15,12 +15,14 @@ import AppearanceSettings from './Appearance'
 import CatalogSettings from './Catalogs'
 import MemberSettings from './Members'
 import NotificationSettings from './Notifications'
+import LoginWallpaperSettings from './LoginWallpapers'
 import WallpaperSettings from './Wallpaper'
 
 const TABS: { to: string; label: string; icon: ReactNode; cap?: Capability; any?: Capability[] }[] = [
   { to: 'general', label: 'General', icon: <Building2 className="size-4" />, cap: 'settings.admin' },
   { to: 'appearance', label: 'Appearance', icon: <Palette className="size-4" /> },
   { to: 'wallpaper', label: 'Dashboard wallpaper', icon: <ImageIcon className="size-4" />, cap: 'wallpaper.manage' },
+  { to: 'login-wallpapers', label: 'Login wallpapers', icon: <LogIn className="size-4" />, cap: 'wallpaper.manage' },
   { to: 'members', label: 'Members & access', icon: <Users className="size-4" />, cap: 'members.manage' },
   { to: 'notifications', label: 'Notifications', icon: <Bell className="size-4" />, cap: 'settings.admin' },
   { to: 'finance', label: 'Financial', icon: <Wallet className="size-4" />, any: ['settings.admin', 'finance.write'] },
@@ -51,6 +53,7 @@ export default function Settings() {
             {allowed('general') && <Route path="general" element={<GeneralSettings />} />}
             <Route path="appearance" element={<AppearanceSettings />} />
             {allowed('wallpaper') && <Route path="wallpaper" element={<WallpaperSettings />} />}
+            {allowed('login-wallpapers') && <Route path="login-wallpapers" element={<LoginWallpaperSettings />} />}
             {allowed('members') && <Route path="members" element={<MemberSettings />} />}
             {allowed('notifications') && <Route path="notifications" element={<NotificationSettings />} />}
             {allowed('finance') && <Route path="finance" element={<CatalogSettings kind="finance" />} />}
