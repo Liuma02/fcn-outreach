@@ -35,3 +35,10 @@ _Last updated: 25 November 2026_
 - Setting a password from the admin screen does not end sessions that are already signed in; they end at the idle timeout.
 - The main JS bundle is about 520 KB (150 KB gzipped). The report PDF code loads only on report pages.
 - Performance advisor items (RLS `auth.uid()` initplan, unindexed audit foreign keys) are negligible at a single church's data volume. Revisit if tables grow past ~100k rows.
+
+## Directory (29 November 2026)
+
+- **Implemented and tested locally.** Migration 18 was applied to the production database on 29 November 2026.
+- Tested: `npm test` (50 tests, 13 of them new: 6 in `tests/directory.test.ts` and 7 in `tests/db/database.test.ts`), and a click-through against a local embedded database running all migrations: add, edit, drag pin, deactivate, reactivate, delete, search, failed save, member view, phone width.
+- Not tested: real phones, screen readers, the production database.
+- Pins are not clustered.

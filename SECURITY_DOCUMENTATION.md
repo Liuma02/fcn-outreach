@@ -21,6 +21,8 @@
 | Submit donations / activities / documents (as Pending) | ✓ | ✓ | ✓ | ✓ | portal only |
 | Schedule meetings, minutes, attendance | ✓ | ✓ | — | view; approved minutes only | — |
 | Generate reports | ✓ | ✓ | ✓ | view published | — |
+| Directory: read active places | ✓ | ✓ | ✓ | ✓ | — |
+| Directory: add, edit, deactivate, delete, see inactive | ✓ | — | — | — | — |
 | Settings, accounts, wallpaper | ✓ | roster only | categories | own preferences | — |
 
 The Super Administrator has oversight but no write access to the ledger. Every financial change is made by the Treasurer and traceable to them.
@@ -59,3 +61,9 @@ Postgres grants EXECUTE on new functions to everyone, so migration 0014 sets exp
 - Enable MFA on the Supabase dashboard account.
 - Review **Authentication → Logs** for sign-in history.
 - Back up regularly: daily backups are included on paid Supabase plans.
+
+## Directory
+
+Row Level Security enforces the rules above; `anon` has no table privileges at all. The database sets the author fields, checks phone, email and website formats (only `http`/`https` links), and refuses coordinates outside Namibia (about 2 km tolerance). Every change is written to the append-only activity log. Deleting a place is permanent.
+
+Opening the Directory loads map images from OpenStreetMap, which therefore sees the visitor's IP address and the map area viewed. Place details are never sent to it.

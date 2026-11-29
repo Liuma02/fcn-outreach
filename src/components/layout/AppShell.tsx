@@ -1,5 +1,5 @@
 import {
-  Bell, CalendarDays, ChevronDown, ClipboardCheck, FileText, HandHeart, LayoutDashboard, LogOut, Menu, Moon,
+  Bell, CalendarDays, ChevronDown, ClipboardCheck, FileText, HandHeart, LayoutDashboard, LogOut, MapPin, Menu, Moon,
   PieChart, Settings, Sun, Users, Wallet, X,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -21,6 +21,7 @@ const NAV: NavItem[] = [
   { to: '/meetings', label: 'Meetings', icon: <CalendarDays className="size-4" /> },
   { to: '/outreach', label: 'Outreach', icon: <Users className="size-4" /> },
   { to: '/documents', label: 'Documents', icon: <FileText className="size-4" /> },
+  { to: '/directory', label: 'Directory', icon: <MapPin className="size-4" /> },
   { to: '/reports', label: 'Reports', icon: <PieChart className="size-4" /> },
   { to: '/approvals', label: 'Approvals', icon: <ClipboardCheck className="size-4" />, anyCap: ['donation.review', 'donation.verify_financial', 'outreach.review'] },
 ]
@@ -131,24 +132,24 @@ export function AppShell() {
               <span className="block max-w-[11rem] truncate text-[10px] text-navy-500 dark:text-navy-300" title={general.church_name}>{general.church_name}</span>
             </span>
           </Link>
-          <div className="hidden lg:flex items-center gap-0.5 flex-1 justify-center">
+          <div className="hidden xl:flex items-center gap-0.5 flex-1 min-w-0 justify-center">
             {items.map((i) => (
               <NavLink key={i.to} to={i.to}
-                className={({ isActive }) => cx('relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-all',
+                className={({ isActive }) => cx('relative inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[13px] transition-all',
                   isActive ? 'bg-accent text-accent-fg shadow-sm' : 'text-navy-700 dark:text-navy-100 hover:bg-navy-900/5 dark:hover:bg-white/10')}>
                 {i.icon}{i.label}
               </NavLink>
             ))}
           </div>
-          <div className="flex-1 lg:hidden" />
+          <div className="flex-1 xl:hidden" />
           <Notifications />
           <UserMenu />
-          <button className="lg:hidden rounded-full p-2 hover:bg-navy-900/5 dark:hover:bg-white/10" onClick={() => setMobileOpen((o) => !o)} aria-label="Menu">
+          <button className="xl:hidden rounded-full p-2 hover:bg-navy-900/5 dark:hover:bg-white/10" onClick={() => setMobileOpen((o) => !o)} aria-label="Menu">
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </nav>
         {mobileOpen && (
-          <div className="lg:hidden glass-strong mx-auto max-w-7xl rounded-2xl mt-2 p-2 grid grid-cols-2 gap-1">
+          <div className="xl:hidden glass-strong mx-auto max-w-7xl rounded-2xl mt-2 p-2 grid grid-cols-2 gap-1">
             {items.map((i) => (
               <NavLink key={i.to} to={i.to}
                 className={({ isActive }) => cx('flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm',

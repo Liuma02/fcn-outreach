@@ -20,6 +20,7 @@ const Outreach = lazy(() => import('./pages/Outreach'))
 const OutreachDetail = lazy(() => import('./pages/OutreachDetail'))
 const OutreachForm = lazy(() => import('./pages/OutreachForm'))
 const Documents = lazy(() => import('./pages/Documents'))
+const Directory = lazy(() => import('./pages/Directory'))
 const Reports = lazy(() => import('./pages/Reports'))
 const ReportView = lazy(() => import('./pages/ReportView'))
 const Settings = lazy(() => import('./pages/settings/Settings'))
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/outreach/:id" element={<OutreachDetail />} />
           <Route path="/outreach/:id/edit" element={<OutreachForm />} />
           <Route path="/documents" element={<Documents />} />
+          <Route path="/directory" element={<Directory />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/reports/:id" element={<ReportView />} />
           <Route path="/settings/*" element={<Settings />} />

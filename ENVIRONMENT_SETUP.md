@@ -90,3 +90,6 @@ No Namibian payment gateway is configured, so the portal offers bank transfer an
 5. Turn on `gateway_enabled` in the `portal.config` setting.
 
 A confirmed gateway payment moves the donation to *Under review* and notifies the Treasurer. The Treasurer still verifies it into the ledger.
+## Directory map
+
+The map uses OpenStreetMap by default: no account or key, but the attribution must stay visible, and the public tile service has a usage policy (https://operations.osmfoundation.org/policies/tiles/) and no uptime guarantee. To switch provider, set `VITE_MAP_TILE_URL` and `VITE_MAP_ATTRIBUTION` and rebuild. Both are public in the browser, so use only keys meant for browsers.

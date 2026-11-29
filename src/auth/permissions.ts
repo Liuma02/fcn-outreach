@@ -25,6 +25,7 @@ export type Capability =
   | 'settings.admin'
   | 'wallpaper.manage'
   | 'activity.view'
+  | 'directory.manage'
 
 const ALL_MEMBER: Capability[] = [
   'donation.submit', 'meeting.view', 'outreach.submit', 'document.upload', 'report.view', 'finance.view_summary',
@@ -37,7 +38,7 @@ const MAP: Record<AppRole, Capability[]> = {
     'outreach.review', 'document.manage', 'report.generate', 'members.manage', 'activity.view'],
   super_admin: [...ALL_MEMBER, 'donation.review', 'finance.view_detail', 'finance.authorise', 'finance.audit',
     'meeting.manage', 'outreach.review', 'document.manage', 'report.generate', 'members.manage', 'settings.admin',
-    'wallpaper.manage', 'activity.view'],
+    'wallpaper.manage', 'activity.view', 'directory.manage'],
 }
 
 export function capabilitiesFor(roles: AppRole[]): Set<Capability> {

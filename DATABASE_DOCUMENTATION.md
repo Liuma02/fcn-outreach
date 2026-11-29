@@ -56,3 +56,7 @@ All periods use `app_today()` in Africa/Windhoek. References look like `FCN-<TYP
 ## Seed data
 
 Migration 0013 inserts only configuration: settings, categories and templates. It contains no fabricated people or transactions. There are no seeded user accounts; create real ones as described in ENVIRONMENT_SETUP.md.
+
+## Directory (migration 18)
+
+`directory_places` holds contact details and a map position. `is_in_namibia(lat, lon)` checks the border; the same points are in `src/lib/namibia.ts`, and a test fails if the two differ. `directory_stamp` sets author and time fields; `directory_audit` writes to `activity_logs`.

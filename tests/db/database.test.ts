@@ -409,6 +409,70 @@ describe('login wallpapers', () => {
   })
 })
 
+describe('directory', () => {
+  const insert = (name: string, extra = '', vals = '') => `insert into public.directory_places(name, category, town, latitude, longitude${extra}) values ('${name}', 'shop', 'Windhoek', -22.56, 17.08${vals}) returning *`
+  let active = '', inactive = ''
+
+  it('super admin adds, edits, deactivates; author fields cannot be forged', async () => {
+    await as('admin')
+    const a = await one<any>(insert('Active shop', ', created_by', `, '${ids.chair}'`))
+    expect(a.created_by).toBe(ids.admin)
+    active = a.id
+    inactive = (await one<any>(insert('Closed shop'))).id
+    expect((await rows(`update public.directory_places set is_active = false where id = $1 returning id`, [inactive])).length).toBe(1)
+    const u = await one<any>(`update public.directory_places set name = 'Renamed', created_by = $2 where id = $1 returning *`, [active, ids.chair])
+    expect([u.name, u.created_by, u.updated_by]).toEqual(['Renamed', ids.admin, ids.admin])
+    expect((await rows(`select id from public.directory_places`)).length).toBe(2)
+  })
+
+  it('validates coordinates, phones, emails and websites', async () => {
+    await as('admin')
+    for (const [lat, lon] of [['-19.98', '23.42'], ['-23', '13'], ['-28.45', '21.25'], ['-33.92', '18.42'], [`'NaN'`, '17'], ['-22', `'NaN'`]]) {
+      await fails(`insert into public.directory_places(name, category, town, latitude, longitude) values ('x', 'shop', 'x', ${lat}, ${lon})`, [], /check constraint/)
+    }
+    for (const [k, v] of [['phone', '081 234 5678'], ['phone', '+27821234567'], ['whatsapp', 'x'], ['email', 'x'], ['website', 'javascript:alert(1)']]) {
+      await fails(insert('x', `, ${k}`, `, '${v}'`), [], /check constraint/)
+    }
+    await fails(insert('   '), [], /check constraint/)
+    await fails(`insert into public.directory_places(name, category, town, latitude, longitude) values ('x', 'bogus', 'x', -22.56, 17.08)`, [], /check constraint/)
+  })
+
+  it.each(['chair', 'treasurer', 'committee'])('%s reads active places only and cannot change anything', async (who) => {
+    await as(who)
+    expect((await rows<any>(`select id from public.directory_places`)).map((r) => r.id)).toEqual([active])
+    await fails(insert('x'), [], /row-level security/)
+    expect((await rows(`update public.directory_places set name = 'hacked' returning id`)).length).toBe(0)
+    expect((await rows(`delete from public.directory_places returning id`)).length).toBe(0)
+  })
+
+  it('accounts without a role, suspended accounts and the public get nothing', async () => {
+    await as('outsider')
+    expect((await rows(`select id from public.directory_places`)).length).toBe(0)
+    await fails(insert('x'), [], /row-level security/)
+    await as('admin')
+    await db.query(`update public.profiles set status = 'suspended' where id = $1`, [ids.committee])
+    await as('committee')
+    expect((await rows(`select id from public.directory_places`)).length).toBe(0)
+    await as('admin')
+    await db.query(`update public.profiles set status = 'active' where id = $1`, [ids.committee])
+    await anon()
+    await fails(`select id from public.directory_places`, [], /permission denied/)
+    await fails(insert('x'), [], /permission denied/)
+    await fails(`update public.directory_places set name = 'x'`, [], /permission denied/)
+    await fails(`delete from public.directory_places`, [], /permission denied/)
+    await fails(`select public.is_in_namibia(-22, 17)`, [], /permission denied/)
+  })
+
+  it('super admin deletes; every change is in the activity log', async () => {
+    await as('admin')
+    expect((await rows(`delete from public.directory_places where id = $1 returning id`, [inactive])).length).toBe(1)
+    await owner()
+    const log = await rows<any>(`select action, actor_id from public.activity_logs where entity_type = 'directory_place' and entity_id in ('${active}', '${inactive}')`)
+    expect(log.map((l) => l.action).sort()).toEqual(['directory.create', 'directory.create', 'directory.deactivate', 'directory.delete', 'directory.update'])
+    expect(log.every((l) => l.actor_id === ids.admin)).toBe(true)
+  })
+})
+
 describe('storage policies', () => {
   it('restricts buckets by role', async () => {
     await as('committee')

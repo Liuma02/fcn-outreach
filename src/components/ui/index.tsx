@@ -79,7 +79,7 @@ export function Field({ label, hint, error, children, required, className }: { l
       <span className="block text-xs font-medium text-navy-600 dark:text-navy-200 mb-1">{label}{required && <span className="text-red-500"> *</span>}</span>
       {children}
       {hint && !error && <span className="block text-[11px] text-navy-400 dark:text-navy-300 mt-1">{hint}</span>}
-      {error && <span className="block text-[11px] text-red-600 mt-1">{error}</span>}
+      {error && <span className="block text-[11px] text-red-600 dark:text-red-300 mt-1">{error}</span>}
     </label>
   )
 }
