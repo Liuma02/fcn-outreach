@@ -41,4 +41,5 @@ _Last updated: 25 November 2026_
 - **Implemented and tested locally.** Migration 18 was applied to the production database on 29 November 2026.
 - Tested: `npm test` (50 tests, 13 of them new: 6 in `tests/directory.test.ts` and 7 in `tests/db/database.test.ts`), and a click-through against a local embedded database running all migrations: add, edit, drag pin, deactivate, reactivate, delete, search, failed save, member view, phone width.
 - Not tested: real phones, screen readers, the production database.
+- Google Maps link reader (`src/lib/mapLink.ts`): implemented, 49 tests, clicked through locally. Not tested with links copied from Google Maps itself. Short links are refused with instructions.
 - Pins are not clustered.

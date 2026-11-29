@@ -23,12 +23,14 @@ function pinIcon(color: string, big: boolean) {
 export interface Pin { lat: number; lon: number; color: string }
 
 /** `placing` switches the map to pin placement: click anywhere, or drag the pin. */
-export function DirectoryMap({ places, selected, onSelect, placing, pin, onPin }: {
+export function DirectoryMap({ places, selected, onSelect, placing, pin, focus, onPin }: {
   places: Place[]
   selected: Place | null
   onSelect: (id: string) => void
   placing: boolean
   pin: Pin | null
+  /** Move the view here; a new object moves it again. */
+  focus: { lat: number; lon: number; zoom: number } | null
   onPin: (lat: number, lon: number) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
@@ -81,6 +83,8 @@ export function DirectoryMap({ places, selected, onSelect, placing, pin, onPin }
     const m = map.current
     if (m && selId && lat !== undefined && lon !== undefined) m.setView([lat, lon], Math.max(m.getZoom(), 8))
   }, [selId, lat, lon])
+
+  useEffect(() => { if (focus) map.current?.setView([focus.lat, focus.lon], focus.zoom) }, [focus])
 
   const pinLat = pin?.lat, pinLon = pin?.lon, pinColor = pin?.color
   useEffect(() => {

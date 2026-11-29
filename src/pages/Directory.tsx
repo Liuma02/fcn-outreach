@@ -6,6 +6,7 @@ import { Page } from '../components/layout/AppShell'
 import { Badge, Button, Card, cx, EmptyState, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Textarea, useToast } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { CATEGORIES, categoryOf, draftOf, emptyDraft, filterPlaces, INACTIVE_COLOR, validatePlace, type Place, type PlaceCategory, type PlaceDraft, type PlaceErrors, type TextKey } from '../lib/directory'
+import { parseMapLink } from '../lib/mapLink'
 import { deletePlace, listPlaces, savePlace, setPlaceActive } from '../services/directory'
 
 const coords = (lat: number, lon: number) => `${Math.abs(lat).toFixed(5)}° S, ${lon.toFixed(5)}° E`
@@ -54,18 +55,59 @@ function Details({ p, admin, busy, onEdit, onToggle, onDelete, onClose }: { p: P
   )
 }
 
-function PlaceForm({ isNew, draft, errors, error, busy, onChange, onSave, onCancel }: {
+/** Reads a pasted Google Maps link or coordinates and moves the pin there. */
+function LocationPaste({ text, note, onText, onUse }: { text: string; note: { text: string; tone: 'ok' | 'warn' | 'err' } | null; onText: (v: string) => void; onUse: (v: string) => void }) {
+  return (
+    <div>
+      <Field label="Google Maps link or coordinates" hint="Paste a full link, or coordinates such as -22.5609, 17.0658." error={note?.tone === 'err' ? note.text : null}>
+        <Input name="map_link" autoComplete="off" value={text} aria-invalid={note?.tone === 'err'} onChange={(e) => onText(e.target.value)}
+          onPaste={(e) => {
+            // Pasting into an empty box places the pin at once.
+            const v = e.clipboardData.getData('text')
+            if (!text && v.trim()) { e.preventDefault(); onUse(v) }
+          }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onUse(text) } }} />
+      </Field>
+      {text.trim() && <Button size="sm" type="button" className="mt-2" icon={<MapPin className="size-3.5" />} onClick={() => onUse(text)}>Place pin</Button>}
+      {note && note.tone !== 'err' && <p role="status" className={cx('text-[11px] mt-1', note.tone === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300')}>{note.text}</p>}
+    </div>
+  )
+}
+
+function PlaceForm({ isNew, draft, errors, error, busy, onChange, onLocate, onSave, onCancel }: {
   isNew: boolean; draft: PlaceDraft; errors: PlaceErrors; error: string | null; busy: boolean
-  onChange: (patch: Partial<PlaceDraft>) => void; onSave: () => void; onCancel: () => void
+  onChange: (patch: Partial<PlaceDraft>) => void; onLocate: (lat: number, lon: number, zoom: number) => void; onSave: () => void; onCancel: () => void
 }) {
+  const [link, setLink] = useState('')
+  const [note, setNote] = useState<{ text: string; tone: 'ok' | 'warn' | 'err' } | null>(null)
+  const use = (v: string) => {
+    const r = parseMapLink(v)
+    if (!r.ok) { setLink(v); setNote({ text: r.error, tone: 'err' }); return }
+    setLink('')
+    onLocate(r.lat, r.lon, r.approximate ? 13 : 16)
+    setNote(r.approximate
+      ? { text: 'This link only shows a map view, so the pin is approximate. Check it and drag it to the right spot before saving.', tone: 'warn' }
+      : { text: 'Pin placed. Check that it is in the right spot, then save.', tone: 'ok' })
+  }
   const text = (k: TextKey, label: string, opts: { required?: boolean; placeholder?: string; mode?: 'tel' | 'email' | 'url' } = {}) => (
     <Field label={label} required={opts.required} error={errors[k]}>
       <Input name={k} value={draft[k]} placeholder={opts.placeholder} inputMode={opts.mode} aria-invalid={!!errors[k]} onChange={(e) => onChange({ [k]: e.target.value })} />
     </Field>
   )
   return (
-    <form className="p-5 space-y-3" noValidate onSubmit={(e) => { e.preventDefault(); onSave() }}>
+    <form className="p-5 space-y-3" noValidate onSubmit={(e) => {
+      e.preventDefault()
+      // Never save while a pasted location is still waiting to be used.
+      if (link.trim()) use(link)
+      else onSave()
+    }}>
       <h2 className="text-lg font-semibold">{isNew ? 'Add place' : 'Edit place'}</h2>
+      <LocationPaste text={link} note={note} onText={(v) => { setLink(v); setNote(null) }} onUse={use} />
+      <div className="text-sm" aria-live="polite">
+        <p className="flex gap-2 items-center"><MapPin className="size-4 text-accent" />{draft.latitude !== null && draft.longitude !== null ? coords(draft.latitude, draft.longitude) : 'No pin yet'}</p>
+        <p className="text-[11px] text-navy-500 dark:text-navy-300">You can also click the map to place the pin, or drag it.</p>
+        {errors.pin && <p className="text-[11px] text-red-600 dark:text-red-300 mt-1">{errors.pin}</p>}
+      </div>
       {text('name', 'Name', { required: true })}
       <Field label="Category"><Select name="category" value={draft.category} options={CATEGORIES} onChange={(e) => onChange({ category: e.target.value as PlaceCategory })} /></Field>
       {text('town', 'Town', { required: true })}
@@ -76,11 +118,6 @@ function PlaceForm({ isNew, draft, errors, error, busy, onChange, onSave, onCanc
       {text('email', 'Email', { mode: 'email' })}
       {text('website', 'Website', { placeholder: 'www.example.com', mode: 'url' })}
       <Field label="Notes" error={errors.notes}><Textarea name="notes" value={draft.notes} onChange={(e) => onChange({ notes: e.target.value })} /></Field>
-      <div className="text-sm" aria-live="polite">
-        <p className="flex gap-2 items-center"><MapPin className="size-4 text-accent" />{draft.latitude !== null && draft.longitude !== null ? coords(draft.latitude, draft.longitude) : 'No pin yet'}</p>
-        <p className="text-[11px] text-navy-500 dark:text-navy-300">Click the map to place the pin, or drag it.</p>
-        {errors.pin && <p className="text-[11px] text-red-600 dark:text-red-300 mt-1">{errors.pin}</p>}
-      </div>
       <ErrorBox error={error} />
       <div className="flex gap-2">
         <Button type="submit" variant="primary" loading={busy} icon={<Save className="size-4" />}>Save place</Button>
@@ -147,6 +184,9 @@ export default function Directory() {
     change({ latitude: Number(latitude.toFixed(6)), longitude: Number(longitude.toFixed(6)) })
   }, [change])
 
+  const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number } | null>(null)
+  const locate = (lat: number, lon: number, zoom: number) => { placePin(lat, lon); setFocus({ lat, lon, zoom }) }
+
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
     setError(null)
@@ -202,7 +242,7 @@ export default function Directory() {
           <div className="grid lg:grid-cols-[1fr_360px] gap-4 items-start">
             <Card className="p-2">
               <div className="h-[380px] sm:h-[480px] lg:h-[560px]">
-                <DirectoryMap places={others} selected={draft ? null : selected} onSelect={select} placing={!!draft} pin={pin} onPin={placePin} />
+                <DirectoryMap places={others} selected={draft ? null : selected} onSelect={select} placing={!!draft} pin={pin} focus={focus} onPin={placePin} />
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 px-2 pt-2 text-xs">
                 {CATEGORIES.map((c) => <span key={c.value} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: c.color }} />{c.label}</span>)}
@@ -211,7 +251,7 @@ export default function Directory() {
             </Card>
             <div ref={panel} className="scroll-mt-24">
               <Card>
-                {draft ? <PlaceForm isNew={!editId} draft={draft} errors={errors} error={error} busy={busy} onChange={change} onSave={save} onCancel={close} />
+                {draft ? <PlaceForm isNew={!editId} draft={draft} errors={errors} error={error} busy={busy} onChange={change} onLocate={locate} onSave={save} onCancel={close} />
                   : selected ? <>
                     <Details p={selected} admin={admin} busy={busy} onEdit={() => open(selected)} onToggle={() => void toggle(selected)} onDelete={() => { setError(null); setConfirmDelete(true) }} onClose={() => setSelectedId(null)} />
                     {error && !confirmDelete && <div className="px-5 pb-5"><ErrorBox error={error} /></div>}
